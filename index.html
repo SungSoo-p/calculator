@@ -432,6 +432,16 @@
       animation: companion-evolve 850ms ease-out;
     }
 
+    .companion.milestone.evolving .companion-avatar {
+      animation-name: companion-milestone;
+      animation-duration: 1200ms;
+    }
+
+    .companion.final-evolution.evolving .companion-avatar {
+      animation-name: companion-final;
+      animation-duration: 1800ms;
+    }
+
     .companion.event-buff.rare-event .companion-avatar-wrap {
       box-shadow: 0 0 28px #efd27daa, inset 0 0 22px #fff;
     }
@@ -452,15 +462,52 @@
     }
 
     @keyframes companion-evolve {
-      35% {
-        transform: scale(1.35) rotate(-8deg);
-        filter: drop-shadow(0 0 12px #d4a7ed);
+      28% {
+        transform: scale(1.4) rotate(-9deg);
+        filter: hue-rotate(var(--evolution-hue, 0deg)) saturate(var(--evolution-saturation, 1)) drop-shadow(0 0 20px var(--evolution-glow, #d4a7ed));
       }
-      70% {
-        transform: scale(0.9) rotate(6deg);
+      58% {
+        transform: scale(0.88) rotate(7deg);
       }
       100% {
-        transform: scale(1) rotate(0);
+        transform: scale(var(--evolution-scale, 1)) rotate(0);
+      }
+    }
+
+    @keyframes companion-milestone {
+      20% {
+        transform: scale(1.58) rotate(-12deg);
+        filter: hue-rotate(var(--evolution-hue, 0deg)) saturate(var(--evolution-saturation, 1)) drop-shadow(0 0 34px var(--evolution-glow, #f5d477));
+      }
+      42% {
+        transform: scale(0.84) rotate(9deg);
+      }
+      68% {
+        transform: scale(1.28) rotate(-5deg);
+        filter: hue-rotate(var(--evolution-hue, 0deg)) saturate(var(--evolution-saturation, 1)) drop-shadow(0 0 20px var(--evolution-glow, #f5d477));
+      }
+      100% {
+        transform: scale(var(--evolution-scale, 1)) rotate(0);
+      }
+    }
+
+    @keyframes companion-final {
+      18% {
+        transform: scale(1.72) rotate(-14deg);
+        filter: hue-rotate(var(--evolution-hue, 0deg)) saturate(var(--evolution-saturation, 1)) drop-shadow(0 0 42px var(--evolution-glow, #fff0a8));
+      }
+      38% {
+        transform: scale(0.8) rotate(10deg);
+      }
+      62% {
+        transform: scale(1.48) rotate(-6deg);
+        filter: hue-rotate(var(--evolution-hue, 0deg)) saturate(var(--evolution-saturation, 1)) drop-shadow(0 0 32px var(--evolution-glow, #fff0a8));
+      }
+      82% {
+        transform: scale(1.08) rotate(3deg);
+      }
+      100% {
+        transform: scale(var(--evolution-scale, 1)) rotate(0);
       }
     }
 
@@ -620,6 +667,20 @@
       box-shadow: 0 0 10px #d5b66b88;
     }
 
+    #game-panel.max-level .game-label {
+      color: #ffe294;
+    }
+
+    #game-panel.max-level .xp-track {
+      border-color: #e5c76f;
+      box-shadow: 0 0 14px #f0d47a88, inset 0 2px 4px #0009;
+    }
+
+    #game-panel.max-level .xp-progress {
+      background: linear-gradient(90deg, #f1c95d, #fff0a8, #e5a84c);
+      box-shadow: 0 0 15px #f8db82;
+    }
+
     .game-panel.event-buff .game-label {
       color: #b7d88e;
     }
@@ -658,6 +719,13 @@
       border-color: #b16a68;
       background: #342523;
       color: #f0b5ac;
+    }
+
+    .game-toast.max-toast {
+      border-color: #f0d47a;
+      background: linear-gradient(120deg, #3e3420, #66502b);
+      color: #fff0b0;
+      box-shadow: 0 0 22px #f0d47a66, 0 8px 24px #0008;
     }
 
     .screen {
@@ -761,9 +829,14 @@
       width: 106px;
       height: 106px;
       overflow: visible;
-      filter: hue-rotate(var(--evolution-hue, 0deg)) saturate(1.08) drop-shadow(0 8px 7px #050806a8);
+      filter: hue-rotate(var(--evolution-hue, 0deg)) saturate(var(--evolution-saturation, 1.08)) drop-shadow(0 8px 7px #050806a8);
       transform: scale(var(--evolution-scale, 1));
       transition: filter 450ms ease, transform 450ms ease;
+    }
+
+    .companion.final-evolution .companion-avatar-wrap {
+      border-color: #f0d47a;
+      box-shadow: 0 0 28px var(--evolution-glow, #f0d47a), inset 0 0 22px #fff;
     }
 
     .companion-stage {
@@ -1038,7 +1111,7 @@
         <div class="xp-value-caption">
           <span id="xp-value">0 / 50 XP</span>
         </div>
-        <p class="base-xp-caption">계산 기본 보상 +10 XP · 이벤트 적용 전</p>
+        <p class="base-xp-caption">계산 기본 보상 +10 XP · 레벨이 오를수록 필요 XP 증가</p>
       </section>
       <div class="game-toast" id="game-toast" role="status" aria-live="polite"></div>
       <!-- 입력 중인 식과 현재 숫자를 보여줍니다. -->
@@ -1152,9 +1225,9 @@
         </svg>
       </div>
       <div class="companion-info">
-        <p class="companion-stage" id="companion-stage">새끼 여우 · 진화 1/100단계</p>
-        <h2 class="companion-name" id="companion-name">숲의 길동무</h2>
-        <p class="companion-description" id="companion-description">낯선 숲길을 함께 걷는 작은 동료예요.</p>
+        <p class="companion-stage" id="companion-stage">숲의 서막 · 진화 1/100단계</p>
+        <h2 class="companion-name" id="companion-name">숲길의 새싹</h2>
+        <p class="companion-description" id="companion-description">달빛 오솔길에서 작은 용기가 첫 발걸음을 비췄어. 첫 별빛 나침반이 네 용기를 기억했어.</p>
       </div>
     </aside>
   </div>
@@ -1192,6 +1265,31 @@
     let evolutionTimer;
     const xpPerLevel = 50;
     const maxEvolutionLevel = 100;
+    const maxTotalXp = ((maxEvolutionLevel - 1) * (2 * xpPerLevel + maxEvolutionLevel - 2)) / 2;
+    // 레벨이 오를 때마다 다음 단계에 필요한 XP를 1씩 늘립니다.
+    function xpRequiredForLevel(level) {
+      return xpPerLevel + level - 1;
+    }
+
+    // 누적 XP를 현재 레벨과 진행도로 바꿔 100레벨에서 고정합니다.
+    function getLevelProgress(experience) {
+      let remainingXp = experience;
+      for (let level = 1; level < maxEvolutionLevel; level += 1) {
+        const requiredXp = xpRequiredForLevel(level);
+        if (remainingXp < requiredXp) {
+          return { level, currentXp: remainingXp, requiredXp, isMax: false };
+        }
+        remainingXp -= requiredXp;
+      }
+      const finalRequirement = xpRequiredForLevel(maxEvolutionLevel - 1);
+      return {
+        level: maxEvolutionLevel,
+        currentXp: finalRequirement,
+        requiredXp: finalRequirement,
+        isMax: true
+      };
+    }
+
     // 숫자는 계산 한 번마다 해당 이벤트가 나올 확률(%)입니다.
     const randomEvents = [
       { type: "multiplier", value: 2, probability: 15 },
@@ -1209,41 +1307,77 @@
       { type: "penalty", value: 40, probability: 1.5 },
       { type: "penalty", value: 50, probability: 1 }
     ];
-    const evolutions = [
-      { stage: "새끼 여우", name: "숲의 길동무", description: "낯선 숲길을 함께 걷는 작은 동료예요." },
-      { stage: "탐험가", name: "숲의 탐험가", description: "낡은 스카프를 두르고 길을 나섰어요." },
-      { stage: "추적자", name: "산악 추적자", description: "가죽 가방에 지도와 나침반을 챙겼어요." },
-      { stage: "유적 수호자", name: "유적 수호자", description: "고대의 깃털 장식을 얻었어요." },
-      { stage: "정찰대장", name: "황혼의 정찰대장", description: "튼튼한 갑옷으로 원정을 이끌어요." },
-      { stage: "길잡이", name: "고대의 길잡이", description: "가슴의 보석이 오래된 길을 비춰요." },
-      { stage: "용의 동행자", name: "용의 동행자", description: "금빛 관을 쓰고 높은 산을 넘어가요." },
-      { stage: "전설의 수호자", name: "전설의 숲 수호자", description: "숲의 고대 정령과 하나가 되었어요." }
+    const evolutionChapters = [
+      { stage: "숲의 서막", prefix: "숲길의", landmark: "달빛 오솔길", story: "첫 별빛 나침반이 네 용기를 기억했어." },
+      { stage: "잊힌 유적", prefix: "유적의", landmark: "별을 새긴 문", story: "잠든 문장이 네 이름에 응답하기 시작했어." },
+      { stage: "설산 추적", prefix: "설산의", landmark: "바람 절벽", story: "눈보라가 지나간 자리에 새로운 길이 열렸어." },
+      { stage: "고대 신전", prefix: "신전의", landmark: "푸른 제단", story: "깨어난 룬이 네 마음에 힘을 새겼어." },
+      { stage: "황혼 전초기지", prefix: "전초기지의", landmark: "황혼 망루", story: "원정대의 깃발이 네 선택을 따르기로 했어." },
+      { stage: "수정 호수", prefix: "수정 호수의", landmark: "별이 잠긴 물길", story: "수정의 빛이 네 걸음을 따라 흐르기 시작했어." },
+      { stage: "용의 봉우리", prefix: "용봉우리의", landmark: "불꽃 능선", story: "고룡의 불꽃이 너를 동료로 인정했어." },
+      { stage: "정령의 숲", prefix: "정령 숲의", landmark: "생명의 나무", story: "숲의 정령들이 네 이름을 오래도록 노래할 거야." }
+    ];
+    const evolutionRanks = [
+      { name: "새싹", line: "작은 용기가 첫 발걸음을 비췄어." },
+      { name: "길동무", line: "네 발자국마다 새로운 이야기가 새겨졌어." },
+      { name: "탐험가", line: "숨겨진 갈림길 하나를 더 찾아냈어." },
+      { name: "추적자", line: "날카로운 감각이 위험을 먼저 읽었어." },
+      { name: "수호자", line: "소중한 동료를 지키는 힘을 얻었어." },
+      { name: "정찰대장", line: "동료들이 네 신호를 믿고 따라와." },
+      { name: "길잡이", line: "흔들리는 별빛 속에서도 방향을 읽었어." },
+      { name: "전령", line: "먼 곳의 부름에 가장 먼저 답했어." },
+      { name: "기사", line: "두려움을 넘어선 용기가 갑옷처럼 빛나." },
+      { name: "룬 기사", line: "고대의 문양이 네 마음에 깃들었어." },
+      { name: "별의 기수", line: "하늘의 별 하나가 네 편이 되었어." },
+      { name: "전설", line: "전설이 네 발걸음을 따라 쓰여지고 있어." },
+      { name: "초월자", line: "세상이 아직 보지 못한 가능성을 깨웠어." }
     ];
 
     // 레벨에 맞는 캐릭터 모습과 설명을 화면에 반영합니다.
     function updateCompanion(level, evolved) {
-      const evolutionLevel = Math.min(level, maxEvolutionLevel);
-      // 장비는 8단계에서 완성되고, 색조와 크기는 100단계까지 계속 변합니다.
+      const evolutionLevel = Math.max(1, Math.min(level, maxEvolutionLevel));
+      const progress = (evolutionLevel - 1) / (maxEvolutionLevel - 1);
+      const chapterIndex = Math.min(
+        Math.floor(evolutionLevel * evolutionChapters.length / (maxEvolutionLevel + 1)),
+        evolutionChapters.length - 1
+      );
+      const chapterStart = Math.floor(chapterIndex * (maxEvolutionLevel + 1) / evolutionChapters.length) + 1;
+      const chapter = evolutionChapters[chapterIndex];
+      const rank = evolutionRanks[Math.min(evolutionLevel - chapterStart, evolutionRanks.length - 1)];
+      // 각 스토리 구간에서 새 장비를 얻고, 매 레벨 이름과 대사를 갱신합니다.
       const form = evolutionLevel === maxEvolutionLevel
-        ? { stage: "초월의 수호자", name: "100단계 숲의 수호자", description: "100단계의 변화를 모두 거쳐 완성된 최종 모습이에요." }
-        : evolutions[Math.min(evolutionLevel - 1, evolutions.length - 1)];
-      const equipmentStage = Math.min(evolutionLevel, evolutions.length);
-      const hue = ((evolutionLevel - 1) * 137) % 360;
-      const scale = 1 + ((evolutionLevel - 1) / (maxEvolutionLevel - 1)) * 0.12;
+        ? { stage: "최종 진화", name: "영원의 숲 수호자", description: "100단계의 모든 길을 지나왔어. 이제 네가 이 세계의 전설이야." }
+        : {
+          stage: chapter.stage,
+          name: `${chapter.prefix} ${rank.name}`,
+          description: `${chapter.landmark}에서 ${rank.line} ${chapter.story}`
+        };
+      const equipmentStage = chapterIndex + 1;
+      const hue = Math.round(progress * 310);
+      const saturation = (1 + progress * 0.65).toFixed(2);
+      const scale = 1 + progress * 0.18;
+      const glow = `hsl(${hue} 90% ${Math.round(58 + progress * 12)}%)`;
       companion.dataset.evolution = String(equipmentStage);
+      companion.classList.toggle("milestone", evolutionLevel % 10 === 0);
+      companion.classList.toggle("final-evolution", evolutionLevel === maxEvolutionLevel);
+      companion.style.setProperty("--evolution-glow", glow);
       companionAvatar.style.setProperty("--evolution-hue", `${hue}deg`);
+      companionAvatar.style.setProperty("--evolution-saturation", saturation);
       companionAvatar.style.setProperty("--evolution-scale", String(scale));
       companionAvatar.setAttribute("aria-label", form.name);
       companionName.textContent = form.name;
       companionStage.textContent = `${form.stage} · 진화 ${evolutionLevel}/${maxEvolutionLevel}단계`;
       companionDescription.textContent = form.description;
-      companionLevel.textContent = `LV. ${level}`;
+      companionLevel.textContent = `LV. ${evolutionLevel}`;
       if (evolved) {
+        const effectDuration = evolutionLevel === maxEvolutionLevel
+          ? 1800
+          : evolutionLevel % 10 === 0 ? 1200 : 850;
         window.clearTimeout(evolutionTimer);
         companion.classList.remove("evolving");
         void companion.offsetWidth;
         companion.classList.add("evolving");
-        evolutionTimer = window.setTimeout(() => companion.classList.remove("evolving"), 900);
+        evolutionTimer = window.setTimeout(() => companion.classList.remove("evolving"), effectDuration + 50);
       }
     }
 
@@ -1299,49 +1433,74 @@
 
     // XP 이벤트를 적용하고 레벨과 캐릭터 모습을 갱신합니다.
     function awardExperience() {
+      const previousProgress = getLevelProgress(totalXp);
+      if (previousProgress.isMax) {
+        window.clearTimeout(hintTimer);
+        buffHint.textContent = "최고 레벨 100! 추가 경험치는 쌓이지 않아요";
+        return;
+      }
+
       const event = rollRandomEvent();
       const xpChange = event
         ? event.type === "multiplier" ? 10 * event.value : -event.value
         : 10;
-      const previousLevel = Math.floor(totalXp / xpPerLevel) + 1;
       const previousXp = totalXp;
-      totalXp = Math.max(0, totalXp + xpChange);
+      totalXp = Math.max(0, Math.min(maxTotalXp, totalXp + xpChange));
       const actualXpChange = totalXp - previousXp;
-      const level = Math.floor(totalXp / xpPerLevel) + 1;
-      const levelXp = totalXp % xpPerLevel;
+      const progress = getLevelProgress(totalXp);
+      const level = progress.level;
       levelValue.textContent = `LV. ${level}`;
-      xpValue.textContent = `${levelXp} / ${xpPerLevel} XP`;
-      xpProgress.style.width = `${levelXp / xpPerLevel * 100}%`;
-      xpTrack.setAttribute("aria-valuenow", String(levelXp));
-      const levelChanged = level !== previousLevel;
+      xpValue.textContent = progress.isMax
+        ? "MAX LEVEL"
+        : `${progress.currentXp} / ${progress.requiredXp} XP`;
+      xpProgress.style.width = `${progress.isMax ? 100 : progress.currentXp / progress.requiredXp * 100}%`;
+      xpTrack.setAttribute("aria-valuemax", String(progress.requiredXp));
+      xpTrack.setAttribute("aria-valuenow", String(progress.currentXp));
+      gamePanel.classList.toggle("max-level", progress.isMax);
+      const levelChanged = level !== previousProgress.level;
       if (levelChanged) {
         updateCompanion(level, true);
         updateAdventureBackdrop(level);
       }
 
       window.clearTimeout(hintTimer);
+      const messages = [];
+      let toastType = "level";
       if (event) {
-        const penaltyNote = event.type === "penalty" && actualXpChange === 0
-          ? " · XP 최저 0"
-          : actualXpChange !== xpChange ? ` · 실제 ${actualXpChange} XP (최저 0)` : "";
+        const actualNote = actualXpChange === xpChange
+          ? ""
+          : event.type === "penalty" && actualXpChange === 0
+            ? " · XP 최저 0"
+            : ` · 실제 ${actualXpChange} XP${progress.isMax ? " (최고 레벨 제한)" : ""}`;
         const eventMessage = event.type === "multiplier"
-          ? `✨ XP ${event.value}배! +${xpChange} XP`
-          : `🌀 디버프! -${event.value} XP${penaltyNote}`;
+          ? `✨ XP ${event.value}배! +${xpChange} XP${actualNote}`
+          : `🌀 디버프! -${event.value} XP${actualNote}`;
+        playEventEffect(event);
+        messages.push(eventMessage);
+        toastType = event.type === "multiplier" ? "buff" : "debuff";
+      }
+
+      if (levelChanged) {
+        messages.push(level > previousProgress.level
+          ? `진화! ${companionName.textContent} LV. ${level}`
+          : `레벨 하락 · LV. ${level}`);
+      }
+
+      if (progress.isMax) {
+        buffHint.textContent = "최고 레벨 100! 경험치 획득이 완료됐어요";
+        messages.push("🏆 최고 레벨 100 달성!");
+        showGameToast(messages.join(" · "), "max");
+      } else if (event) {
         buffHint.textContent = event.type === "multiplier"
           ? `XP ${event.value}배 · +${xpChange} XP`
           : `디버프 · -${event.value} XP`;
-        playEventEffect(event);
-        const messages = [eventMessage];
-        if (levelChanged) messages.push(level > previousLevel
-          ? `진화! ${companionName.textContent} LV. ${level}`
-          : `레벨 하락 · LV. ${level}`);
-        showGameToast(messages.join(" · "), event.type === "multiplier" ? "buff" : "debuff");
+        showGameToast(messages.join(" · "), toastType);
         hintTimer = window.setTimeout(() => {
           buffHint.textContent = "계산시 랜덤으로 버프 또는 디버프가 발동합니다!";
         }, 2400);
       } else if (levelChanged) {
         buffHint.textContent = "레벨업! 캐릭터가 진화했어요";
-        showGameToast(`진화! ${companionName.textContent} LV. ${level}`, "level");
+        showGameToast(messages.join(" · "), "level");
         hintTimer = window.setTimeout(() => {
           buffHint.textContent = "계산시 랜덤으로 버프 또는 디버프가 발동합니다!";
         }, 2400);
@@ -1356,6 +1515,7 @@
       gameToast.textContent = message;
       gameToast.classList.toggle("buff-toast", type === "buff");
       gameToast.classList.toggle("debuff-toast", type === "debuff");
+      gameToast.classList.toggle("max-toast", type === "max");
       gameToast.classList.add("visible");
       toastTimer = window.setTimeout(() => gameToast.classList.remove("visible"), 2400);
     }
