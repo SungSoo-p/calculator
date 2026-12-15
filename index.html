@@ -836,6 +836,51 @@
       text-align: center;
     }
 
+    .monster-timer {
+      display: grid;
+      gap: 5px;
+    }
+
+    .monster-timer-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #cabb98;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .monster-timer-value {
+      color: #f2d89e;
+      font: 700 12px/1 monospace;
+    }
+
+    .monster-timer-track {
+      height: 7px;
+      overflow: hidden;
+      border: 1px solid #756b50;
+      border-radius: 999px;
+      background: #111a16;
+    }
+
+    .monster-timer-progress {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #9abd7a, #e2bd69);
+      box-shadow: 0 0 8px #d5b66b88;
+      transition: width 100ms linear;
+    }
+
+    .monster-encounter.monster-warning .monster-timer-value {
+      color: #ffaaa0;
+    }
+
+    .monster-encounter.monster-warning .monster-timer-progress {
+      background: linear-gradient(90deg, #ef9d91, #ad5260);
+      box-shadow: 0 0 10px #e38c80aa;
+    }
+
     .monster-reward {
       margin: 0;
       color: #cabb98;
@@ -1335,6 +1380,15 @@
         <span class="monster-level" id="monster-level">LV. 1</span>
       </div>
       <p class="monster-prompt" id="monster-prompt"></p>
+      <div class="monster-timer">
+        <div class="monster-timer-heading">
+          <span>제한 시간</span>
+          <span class="monster-timer-value" id="monster-timer-value" aria-live="off">15초</span>
+        </div>
+        <div class="monster-timer-track" id="monster-timer-track" role="progressbar" aria-label="몬스터 문제 남은 시간" aria-valuemin="0" aria-valuemax="15" aria-valuenow="15">
+          <div class="monster-timer-progress" id="monster-timer-progress"></div>
+        </div>
+      </div>
       <p class="monster-reward" id="monster-reward"></p>
       <form class="monster-form" id="monster-form">
         <label for="monster-answer">정답을 입력하세요</label>
@@ -1501,6 +1555,9 @@
     const monsterName = document.getElementById("monster-name");
     const monsterLevel = document.getElementById("monster-level");
     const monsterPrompt = document.getElementById("monster-prompt");
+    const monsterTimerValue = document.getElementById("monster-timer-value");
+    const monsterTimerTrack = document.getElementById("monster-timer-track");
+    const monsterTimerProgress = document.getElementById("monster-timer-progress");
     const monsterReward = document.getElementById("monster-reward");
     const monsterForm = document.getElementById("monster-form");
     const monsterAnswer = document.getElementById("monster-answer");
@@ -1525,9 +1582,12 @@
     let hintTimer;
     let evolutionTimer;
     let monsterChallenge = null;
+    let monsterTimerInterval;
+    let monsterDeadline;
     const xpPerLevel = 50;
     const maxEvolutionLevel = 100;
     const monsterEncounterChance = 0.18;
+    const monsterTimeLimitMs = 15000;
     const maxTotalXp = ((maxEvolutionLevel - 1) * (2 * xpPerLevel + maxEvolutionLevel - 2)) / 2;
     // 레벨이 오를 때마다 다음 단계에 필요한 XP를 1씩 늘립니다.
     function xpRequiredForLevel(level) {
@@ -1751,6 +1811,93 @@
       monsterSubmit.textContent = "정답 확인";
       monsterEncounter.classList.remove("monster-solved", "monster-wrong");
       monsterEncounter.hidden = false;
+      startMonsterTimer();
+    }
+
+    // 남은 시간을 계산해 숫자와 진행 막대를 갱신하고, 0초면 시간 초과를 처리합니다.
+    function updateMonsterTimer() {
+      if (!monsterChallenge || !monsterChallenge.active) {
+        stopMonsterTimer();
+        return;
+      }
+
+      const remainingMs = Math.max(0, monsterDeadline - performance.now());
+      const remainingSeconds = Math.ceil(remainingMs / 1000);
+      monsterTimerValue.textContent = `${remainingSeconds}초`;
+      monsterTimerProgress.style.width = `${remainingMs / monsterTimeLimitMs * 100}%`;
+      monsterTimerTrack.setAttribute("aria-valuenow", String(remainingSeconds));
+      monsterEncounter.classList.toggle("monster-warning", remainingSeconds <= 5 && remainingSeconds > 0);
+      if (remainingMs === 0) resolveMonsterChallenge(false, true);
+    }
+
+    // 새 문제마다 제한 시간을 다시 시작하고 이전 타이머가 남지 않게 합니다.
+    function startMonsterTimer() {
+      stopMonsterTimer();
+      monsterDeadline = performance.now() + monsterTimeLimitMs;
+      monsterTimerTrack.setAttribute("aria-valuemax", String(monsterTimeLimitMs / 1000));
+      monsterTimerValue.textContent = `${monsterTimeLimitMs / 1000}초`;
+      monsterTimerProgress.style.width = "100%";
+      monsterTimerTrack.setAttribute("aria-valuenow", String(monsterTimeLimitMs / 1000));
+      monsterEncounter.classList.remove("monster-warning");
+      updateMonsterTimer();
+      monsterTimerInterval = window.setInterval(updateMonsterTimer, 100);
+    }
+
+    // 문제가 끝나면 남은 시간 표시와 XP·토스트 메시지를 함께 정리합니다.
+    function stopMonsterTimer() {
+      window.clearInterval(monsterTimerInterval);
+      monsterTimerInterval = null;
+    }
+
+    // 정답, 오답, 제한 시간 초과를 같은 XP 처리 경로에서 해결합니다.
+    function resolveMonsterChallenge(isCorrect, timedOut) {
+      if (!monsterChallenge || !monsterChallenge.active) return;
+      stopMonsterTimer();
+      if (!timedOut) monsterEncounter.classList.remove("monster-warning");
+      if (timedOut) {
+        monsterTimerValue.textContent = "0초";
+        monsterTimerProgress.style.width = "0%";
+        monsterTimerTrack.setAttribute("aria-valuenow", "0");
+      }
+
+      const xpChange = isCorrect ? monsterChallenge.rewardXp : -monsterChallenge.penaltyXp;
+      const result = applyMonsterExperienceChange(xpChange);
+      window.clearTimeout(hintTimer);
+      monsterChallenge.active = false;
+      monsterAnswer.disabled = true;
+      monsterSubmit.textContent = "계속하기";
+      monsterEncounter.classList.toggle("monster-solved", isCorrect);
+      monsterEncounter.classList.toggle("monster-wrong", !isCorrect);
+
+      if (result.reachedMax) {
+        buffHint.textContent = "최고 레벨 100 · 추가 XP 변동 없음";
+        monsterFeedback.textContent = "최고 레벨에서는 XP가 더 이상 변하지 않아요.";
+        showGameToast("최고 레벨 100 · 추가 XP 변동 없음", "max");
+      } else if (timedOut) {
+        monsterFeedback.textContent = result.actualXpChange === 0
+          ? "시간 초과! XP가 0보다 낮아지지는 않아요."
+          : `시간 초과! ${result.actualXpChange} XP · 디버프가 적용됐어요.`;
+        buffHint.textContent = result.actualXpChange === 0
+          ? "시간 초과 · XP 최저 0"
+          : `시간 초과 · ${result.actualXpChange} XP`;
+        showGameToast(result.actualXpChange === 0
+          ? "시간 초과 · XP 최저 0"
+          : `시간 초과 · ${result.actualXpChange} XP`, "debuff");
+      } else if (isCorrect) {
+        monsterFeedback.textContent = result.actualXpChange < xpChange
+          ? `정답! +${result.actualXpChange} XP · 최고 레벨 제한`
+          : `정답! 보너스 +${result.actualXpChange} XP 획득!`;
+        buffHint.textContent = `몬스터 정답 · +${result.actualXpChange} XP`;
+        showGameToast(`몬스터 격파! +${result.actualXpChange} XP`, result.progress.isMax ? "max" : "buff");
+      } else {
+        monsterFeedback.textContent = result.actualXpChange === 0
+          ? "오답! XP가 0보다 낮아지지는 않아요."
+          : `오답! ${result.actualXpChange} XP · 경험치를 잃었어요.`;
+        buffHint.textContent = result.actualXpChange === 0
+          ? "몬스터 오답 · XP 최저 0"
+          : `몬스터 오답 · ${result.actualXpChange} XP`;
+        showGameToast(`몬스터 오답 · ${result.actualXpChange} XP`, "debuff");
+      }
     }
 
     // XP 진행 표시와 레벨에 따른 캐릭터·배경을 함께 갱신합니다.
@@ -1800,35 +1947,12 @@
         return;
       }
 
-      const isCorrect = Number(monsterAnswer.value) === monsterChallenge.answer;
-      const xpChange = isCorrect ? monsterChallenge.rewardXp : -monsterChallenge.penaltyXp;
-      const result = applyMonsterExperienceChange(xpChange);
-      window.clearTimeout(hintTimer);
-      monsterChallenge.active = false;
-      monsterAnswer.disabled = true;
-      monsterSubmit.textContent = "계속하기";
-      monsterEncounter.classList.toggle("monster-solved", isCorrect);
-      monsterEncounter.classList.toggle("monster-wrong", !isCorrect);
-
-      if (result.reachedMax) {
-        buffHint.textContent = "최고 레벨 100 · 추가 XP 변동 없음";
-        monsterFeedback.textContent = "최고 레벨에서는 XP가 더 이상 변하지 않아요.";
-        showGameToast("최고 레벨 100 · 추가 XP 변동 없음", "max");
-      } else if (isCorrect) {
-        monsterFeedback.textContent = result.actualXpChange < xpChange
-          ? `정답! +${result.actualXpChange} XP · 최고 레벨 제한`
-          : `정답! 보너스 +${result.actualXpChange} XP 획득!`;
-        buffHint.textContent = `몬스터 정답 · +${result.actualXpChange} XP`;
-        showGameToast(`몬스터 격파! +${result.actualXpChange} XP`, result.progress.isMax ? "max" : "buff");
-      } else {
-        monsterFeedback.textContent = result.actualXpChange === 0
-          ? "오답! XP가 0보다 낮아지지는 않아요."
-          : `오답! ${result.actualXpChange} XP · 경험치를 잃었어요.`;
-        buffHint.textContent = result.actualXpChange === 0
-          ? "몬스터 오답 · XP 최저 0"
-          : `몬스터 오답 · ${result.actualXpChange} XP`;
-        showGameToast(`몬스터 오답 · ${result.actualXpChange} XP`, "debuff");
+      if (performance.now() >= monsterDeadline) {
+        resolveMonsterChallenge(false, true);
+        return;
       }
+      const isCorrect = Number(monsterAnswer.value) === monsterChallenge.answer;
+      resolveMonsterChallenge(isCorrect, false);
     });
 
     // 이벤트가 발동하면 계산기와 캐릭터에 종류별 효과를 줍니다.
