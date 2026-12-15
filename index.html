@@ -751,7 +751,9 @@
       width: 106px;
       height: 106px;
       overflow: visible;
-      filter: drop-shadow(0 8px 7px #050806a8);
+      filter: hue-rotate(var(--evolution-hue, 0deg)) saturate(1.08) drop-shadow(0 8px 7px #050806a8);
+      transform: scale(var(--evolution-scale, 1));
+      transition: filter 450ms ease, transform 450ms ease;
     }
 
     .companion-stage {
@@ -1014,7 +1016,7 @@
         </svg>
       </div>
       <div class="companion-info">
-        <p class="companion-stage" id="companion-stage">새끼 여우 · 진화 1단계</p>
+        <p class="companion-stage" id="companion-stage">새끼 여우 · 진화 1/100단계</p>
         <h2 class="companion-name" id="companion-name">숲의 길동무</h2>
         <p class="companion-description" id="companion-description">낯선 숲길을 함께 걷는 작은 동료예요.</p>
       </div>
@@ -1052,6 +1054,7 @@
     let hintTimer;
     let evolutionTimer;
     const xpPerLevel = 50;
+    const maxEvolutionLevel = 100;
     // 숫자는 계산 한 번마다 해당 이벤트가 나올 확률(%)입니다.
     const randomEvents = [
       { type: "multiplier", value: 2, probability: 15 },
@@ -1082,11 +1085,20 @@
 
     // 레벨에 맞는 캐릭터 모습과 설명을 화면에 반영합니다.
     function updateCompanion(level, evolved) {
-      const form = evolutions[Math.min(level - 1, evolutions.length - 1)];
-      companion.dataset.evolution = String(Math.min(level, evolutions.length));
+      const evolutionLevel = Math.min(level, maxEvolutionLevel);
+      // 장비는 8단계에서 완성되고, 색조와 크기는 100단계까지 계속 변합니다.
+      const form = evolutionLevel === maxEvolutionLevel
+        ? { stage: "초월의 수호자", name: "100단계 숲의 수호자", description: "100단계의 변화를 모두 거쳐 완성된 최종 모습이에요." }
+        : evolutions[Math.min(evolutionLevel - 1, evolutions.length - 1)];
+      const equipmentStage = Math.min(evolutionLevel, evolutions.length);
+      const hue = ((evolutionLevel - 1) * 137) % 360;
+      const scale = 1 + ((evolutionLevel - 1) / (maxEvolutionLevel - 1)) * 0.12;
+      companion.dataset.evolution = String(equipmentStage);
+      companionAvatar.style.setProperty("--evolution-hue", `${hue}deg`);
+      companionAvatar.style.setProperty("--evolution-scale", String(scale));
       companionAvatar.setAttribute("aria-label", form.name);
       companionName.textContent = form.name;
-      companionStage.textContent = `${form.stage} · 진화 ${level}단계`;
+      companionStage.textContent = `${form.stage} · 진화 ${evolutionLevel}/${maxEvolutionLevel}단계`;
       companionDescription.textContent = form.description;
       companionLevel.textContent = `LV. ${level}`;
       if (evolved) {
