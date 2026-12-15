@@ -1098,10 +1098,10 @@
       }
     }
 
-    // 레벨마다 배경의 색조를 바꿔 모험 장소가 달라지는 느낌을 줍니다.
+    // 레벨마다 배경 색조를 크게 전환해 성장 단계가 눈에 띄도록 합니다.
     function updateAdventureBackdrop(level) {
-      const hue = ((level - 1) * 37) % 360;
-      adventureBackdrop.style.filter = `hue-rotate(${hue}deg) saturate(1.12)`;
+      const hue = ((level - 1) * 87) % 360;
+      adventureBackdrop.style.filter = `hue-rotate(${hue}deg) saturate(1.7) contrast(1.08)`;
     }
 
     // 확률표에서 이번 계산에 적용할 버프나 디버프를 하나 뽑습니다.
