@@ -577,7 +577,8 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      transition: filter 700ms ease;
+      transform-origin: center;
+      transition: filter 700ms ease, transform 700ms ease;
     }
 
     .calculator {
@@ -1110,10 +1111,16 @@
       }
     }
 
-    // 레벨마다 배경 색조를 크게 전환해 성장 단계가 눈에 띄도록 합니다.
+    // 100단계에 걸쳐 배경 색조와 채도를 바꾸고 화면을 조금씩 확대합니다.
     function updateAdventureBackdrop(level) {
-      const hue = ((level - 1) * 87) % 360;
-      adventureBackdrop.style.filter = `hue-rotate(${hue}deg) saturate(1.7) contrast(1.08)`;
+      const evolutionLevel = Math.min(level, maxEvolutionLevel);
+      const progress = (evolutionLevel - 1) / (maxEvolutionLevel - 1);
+      const hue = Math.round(progress * 270);
+      const saturation = (1 + progress * 0.8).toFixed(2);
+      const contrast = (1 + progress * 0.16).toFixed(2);
+      const scale = (1 + progress * 0.08).toFixed(3);
+      adventureBackdrop.style.filter = `hue-rotate(${hue}deg) saturate(${saturation}) contrast(${contrast})`;
+      adventureBackdrop.style.transform = `scale(${scale})`;
     }
 
     // 확률표에서 이번 계산에 적용할 버프나 디버프를 하나 뽑습니다.
