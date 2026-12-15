@@ -581,6 +581,15 @@
       transition: filter 700ms ease, transform 700ms ease;
     }
 
+    .adventure-backdrop .scene-layer {
+      opacity: 0;
+      transition: opacity 900ms ease;
+    }
+
+    .adventure-backdrop .scene-forest {
+      opacity: 1;
+    }
+
     .calculator {
       border: 1px solid #77847a;
       border-radius: 26px;
@@ -827,7 +836,7 @@
 </head>
 <body>
   <!-- 산과 숲, 안개를 겹쳐 만든 모험 배경입니다. -->
-  <svg class="adventure-backdrop" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <svg class="adventure-backdrop" data-scene="forest" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="adventure-sky" x2="0" y2="1">
         <stop stop-color="#14252e"/>
@@ -847,6 +856,50 @@
         <stop stop-color="#394840"/>
         <stop offset="1" stop-color="#17231f"/>
       </linearGradient>
+      <linearGradient id="ruins-sky" x2="0" y2="1">
+        <stop stop-color="#263d50"/>
+        <stop offset=".58" stop-color="#9a7766"/>
+        <stop offset="1" stop-color="#e0b274"/>
+      </linearGradient>
+      <linearGradient id="ruins-stone" x2="0" y2="1">
+        <stop stop-color="#b29a70"/>
+        <stop offset="1" stop-color="#4b5143"/>
+      </linearGradient>
+      <linearGradient id="pass-sky" x2="0" y2="1">
+        <stop stop-color="#315d78"/>
+        <stop offset=".6" stop-color="#9bc2c3"/>
+        <stop offset="1" stop-color="#eacb9b"/>
+      </linearGradient>
+      <linearGradient id="temple-sky" x2="0" y2="1">
+        <stop stop-color="#17434c"/>
+        <stop offset=".55" stop-color="#4c8b83"/>
+        <stop offset="1" stop-color="#d0b77e"/>
+      </linearGradient>
+      <linearGradient id="outpost-sky" x2="0" y2="1">
+        <stop stop-color="#3d3449"/>
+        <stop offset=".58" stop-color="#b36b59"/>
+        <stop offset="1" stop-color="#f0bd76"/>
+      </linearGradient>
+      <linearGradient id="crystal-sky" x2="0" y2="1">
+        <stop stop-color="#172f57"/>
+        <stop offset=".55" stop-color="#547d9c"/>
+        <stop offset="1" stop-color="#88c4bd"/>
+      </linearGradient>
+      <linearGradient id="dragon-sky" x2="0" y2="1">
+        <stop stop-color="#211e34"/>
+        <stop offset=".55" stop-color="#743d4d"/>
+        <stop offset="1" stop-color="#e47b4c"/>
+      </linearGradient>
+      <linearGradient id="spirit-sky" x2="0" y2="1">
+        <stop stop-color="#101c3b"/>
+        <stop offset=".55" stop-color="#34496b"/>
+        <stop offset="1" stop-color="#8d668c"/>
+      </linearGradient>
+      <radialGradient id="spirit-glow">
+        <stop stop-color="#e7ffcf" stop-opacity=".85"/>
+        <stop offset=".28" stop-color="#8ce2c0" stop-opacity=".34"/>
+        <stop offset="1" stop-color="#8ce2c0" stop-opacity="0"/>
+      </radialGradient>
       <linearGradient id="adventure-fog" x2="0" y2="1">
         <stop stop-color="#e6c594" stop-opacity="0"/>
         <stop offset=".5" stop-color="#e6c594" stop-opacity=".18"/>
@@ -862,6 +915,7 @@
         <feGaussianBlur stdDeviation="30"/>
       </filter>
     </defs>
+    <g class="scene-layer scene-forest" data-scene="forest">
     <rect width="1600" height="1000" fill="url(#adventure-sky)"/>
     <circle cx="1195" cy="245" r="205" fill="url(#adventure-sun)"/>
     <circle cx="1195" cy="245" r="57" fill="#f3d9a1" opacity=".72"/>
@@ -874,6 +928,87 @@
     <path d="M0 604H1600V765Q1238 688 1030 735T570 739T0 776Z" fill="url(#adventure-fog)"/>
     <g fill="#111e19" opacity=".94">
       <path d="m24 1000 0-238 40-68 40 68v238Zm76 0 0-192 33-55 33 55v192Zm116 0 0-274 45-77 46 77v274Zm117 0 0-220 39-66 39 66v220Zm165 0 0-294 49-83 49 83v294Zm184 0 0-220 38-64 38 64v220Zm196 0 0-286 47-80 47 80v286Zm184 0 0-235 40-68 40 68v235Zm182 0 0-302 51-87 51 87v302Zm160 0 0-222 38-64 38 64v222Z"/>
+    </g>
+    </g>
+    <g class="scene-layer scene-ruins" data-scene="ruins">
+      <rect width="1600" height="1000" fill="url(#ruins-sky)"/>
+      <circle cx="1195" cy="260" r="95" fill="#ffe2a3" opacity=".68"/>
+      <path d="M0 560 220 430 405 520 620 365 815 520 1030 370 1260 520 1450 405 1600 485V1000H0Z" fill="#46534e"/>
+      <path d="M0 670Q340 560 650 660T1250 620T1600 650V1000H0Z" fill="#293a34"/>
+      <path d="M430 1000V520q0-260 210-260t210 260v480Z" fill="url(#ruins-stone)"/>
+      <path d="M510 1000V520q0-168 130-168t130 168v480Z" fill="#273832"/>
+      <path d="M375 500h95v440h-95zm400-18h94v458h-94zM290 934h690v72H290z" fill="#82765c"/>
+      <path d="m260 1000 260-230h315l270 230Z" fill="#665f4e"/>
+      <path d="M0 824q250-150 390-44v220H0zm1150-68q250-130 450-25v243h-450Z" fill="#182b25"/>
+    </g>
+    <g class="scene-layer scene-mountain" data-scene="mountain">
+      <rect width="1600" height="1000" fill="url(#pass-sky)"/>
+      <circle cx="1230" cy="235" r="88" fill="#fff1cd" opacity=".78"/>
+      <path d="m0 560 210-245 135 150 250-335 190 260 195-305 220 300 180-175 220 230v560H0Z" fill="#627f89"/>
+      <path d="m460 310 135-180 112 158-88-42-42 27-43-22Zm398-45 122-180 145 198-93-45-47 32-52-30Zm445 48 87-92 115 131-79-30-45 21-40-26Z" fill="#e1e9df"/>
+      <path d="M0 650 270 515 500 624 770 460 1040 620 1310 488 1600 620v380H0Z" fill="#3d5a5d"/>
+      <path d="M0 780q330-170 610-42t530-36 460 0v298H0Z" fill="#203b39"/>
+      <path d="M640 1000q60-155 198-239t186-189q-28 151-115 227t-91 201Z" fill="#d4d8bd" opacity=".62"/>
+      <path d="m180 1000 0-250 43-70 44 70v250Zm1180 0V720l48-82 48 82v280Z" fill="#172c2b"/>
+    </g>
+    <g class="scene-layer scene-temple" data-scene="temple">
+      <rect width="1600" height="1000" fill="url(#temple-sky)"/>
+      <circle cx="315" cy="260" r="122" fill="#f3d49a" opacity=".62"/>
+      <path d="M0 570q270-105 530 8t520-7 550-8v437H0Z" fill="#275b56"/>
+      <path d="M0 700q340-45 590 28t510-7 500 3v276H0Z" fill="#183c3d"/>
+      <path d="M375 710V420l105-68 105 68v290Zm480 10V360l120-78 120 78v360Zm-430-280h110v18H425zm480-74h130v20H905Z" fill="#a18b60"/>
+      <path d="M420 710V452h45v258zm100 0V452h45v258zm390 0V380h48v330zm145 0V380h48v330z" fill="#d0b47a"/>
+      <path d="m290 1000 240-260h480l245 260Z" fill="#705d48"/>
+      <path d="M0 815q350-65 660 14t520-4 420-3v178H0Z" fill="#122d31" opacity=".88"/>
+      <path d="M420 790q250 55 515 0m-580 46q265 52 640 0m-720 45q390 55 790 0" fill="none" stroke="#92b9a2" stroke-width="5" opacity=".38"/>
+    </g>
+    <g class="scene-layer scene-outpost" data-scene="outpost">
+      <rect width="1600" height="1000" fill="url(#outpost-sky)"/>
+      <circle cx="1170" cy="310" r="105" fill="#ffd18a" opacity=".68"/>
+      <path d="M0 605 230 450 430 560 680 390 930 565 1170 420 1400 560 1600 470v530H0Z" fill="#694d50"/>
+      <path d="M0 700q360-160 680-8t470-10 450-12v330H0Z" fill="#3c3b3d"/>
+      <path d="M180 770V500h165v270zm-25-270 107-95 108 95zm1060 265V455h190v310zm-30-310 125-108 125 108z" fill="#3e3938"/>
+      <path d="M205 535h34v72h-34zm73 0h34v72h-34zm1010-30h42v76h-42zm75 0h42v76h-42z" fill="#e8bd7a" opacity=".72"/>
+      <path d="M0 855q300-100 570 15t520-6 510-7v143H0Z" fill="#242d29"/>
+      <path d="m560 1000 130-205h170l166 205Z" fill="#b17d52"/>
+      <path d="m640 810 135-130 140 130Z" fill="#59423c"/>
+      <path d="M735 1000q35-70 70-105t70 105" fill="#f5a357" opacity=".8"/>
+    </g>
+    <g class="scene-layer scene-crystal-lake" data-scene="crystal-lake">
+      <rect width="1600" height="1000" fill="url(#crystal-sky)"/>
+      <path d="M0 360q270-235 530 0t540-8 530-4v185H0Z" fill="#80d4c2" opacity=".2"/>
+      <path d="m0 610 240-190 210 112 245-220 210 203 205-220 245 228 245-145v280H0Z" fill="#425c70"/>
+      <path d="m510 540 74-250 68 250Zm360 25 95-340 88 340Zm390-8 63-218 64 218Z" fill="#a4e7e0" opacity=".82"/>
+      <path d="M0 645q270-50 550 0t510-2 540 8v350H0Z" fill="#1e5264"/>
+      <path d="M0 755q320-90 650 15t470-2 480 5v227H0Z" fill="#173c50"/>
+      <path d="M0 720q310 35 590-4t490 22 520-6" fill="none" stroke="#8bded0" stroke-width="8" opacity=".58"/>
+      <g fill="#baf7dd" opacity=".8">
+        <circle cx="245" cy="650" r="6"/><circle cx="410" cy="730" r="4"/><circle cx="1105" cy="675" r="7"/><circle cx="1320" cy="760" r="5"/>
+      </g>
+    </g>
+    <g class="scene-layer scene-dragon-peak" data-scene="dragon-peak">
+      <rect width="1600" height="1000" fill="url(#dragon-sky)"/>
+      <circle cx="1210" cy="245" r="130" fill="#ffb178" opacity=".48"/>
+      <path d="m0 690 210-185 190 120 255-380 220 330 210-250 250 280 165-150 100 90v455H0Z" fill="#392f3d"/>
+      <path d="m520 530 135-285 220 285-150-85-70 31-55-27Z" fill="#c69a88" opacity=".54"/>
+      <path d="M0 790q315-125 610 8t490-10 500-7v219H0Z" fill="#241f30"/>
+      <path d="M640 1000q45-145 128-226t91-182q45 110-5 215t-37 193Z" fill="#ef754a"/>
+      <path d="M0 930q250-100 450-13m690-42q240-115 460-32" fill="none" stroke="#fb9a5c" stroke-width="14" opacity=".75"/>
+      <path d="M1020 360q95-100 185-30l78 56-94-15-70 62-4-55-94 32 43-50Z" fill="#161925" opacity=".9"/>
+    </g>
+    <g class="scene-layer scene-spirit-forest" data-scene="spirit-forest">
+      <rect width="1600" height="1000" fill="url(#spirit-sky)"/>
+      <circle cx="1170" cy="265" r="205" fill="url(#spirit-glow)"/>
+      <circle cx="1170" cy="265" r="48" fill="#e4f6c6" opacity=".88"/>
+      <path d="M0 595q210-150 420-12t410-20 390 0 380 20v417H0Z" fill="#283b4d"/>
+      <path d="M0 740q330-185 650-16t500-15 450-20v311H0Z" fill="#182d37"/>
+      <path d="M790 1000q74-245 29-476-34-174 73-313 18 204 91 299 55-170 242-234-105 190-128 314-30 170 105 410Z" fill="#172921"/>
+      <path d="M805 450q-265-130-360-30 183 15 277 151-199-78-323 6 226 19 374 161Zm175-30q210-160 352-72-168 63-234 196 185-120 326-52-205 85-290 235Z" fill="#315744"/>
+      <path d="M0 870q320-115 620 26t510-4 470-8v116H0Z" fill="#101e2b"/>
+      <path d="M0 875q295-22 550 65t520-10 530-9" fill="none" stroke="#7ee0c3" stroke-width="9" opacity=".68"/>
+      <g fill="#c5f8d7">
+        <circle cx="220" cy="440" r="5"/><circle cx="365" cy="320" r="4"/><circle cx="675" cy="245" r="6"/><circle cx="1390" cy="465" r="5"/><circle cx="1285" cy="605" r="4"/>
+      </g>
     </g>
     <rect width="1600" height="1000" fill="url(#scene-grain)" opacity=".22"/>
     <rect width="1600" height="1000" fill="#07100e" opacity=".18"/>
@@ -1039,6 +1174,7 @@
     const gameToast = document.getElementById("game-toast");
     const companion = document.getElementById("companion");
     const adventureBackdrop = document.querySelector(".adventure-backdrop");
+    const storyScenes = adventureBackdrop.querySelectorAll(".scene-layer");
     const companionAvatar = document.getElementById("companion-avatar");
     const companionStage = document.getElementById("companion-stage");
     const companionName = document.getElementById("companion-name");
@@ -1111,7 +1247,7 @@
       }
     }
 
-    // 100단계에 걸쳐 배경 색조와 채도를 바꾸고 화면을 조금씩 확대합니다.
+    // 100단계 여정에 맞춰 이야기 속 풍경 8곳을 부드럽게 전환합니다.
     function updateAdventureBackdrop(level) {
       const evolutionLevel = Math.min(level, maxEvolutionLevel);
       const progress = (evolutionLevel - 1) / (maxEvolutionLevel - 1);
@@ -1121,6 +1257,14 @@
       const scale = (1 + progress * 0.08).toFixed(3);
       adventureBackdrop.style.filter = `hue-rotate(${hue}deg) saturate(${saturation}) contrast(${contrast})`;
       adventureBackdrop.style.transform = `scale(${scale})`;
+      const sceneIndex = Math.min(
+        Math.floor(evolutionLevel * storyScenes.length / (maxEvolutionLevel + 1)),
+        storyScenes.length - 1
+      );
+      storyScenes.forEach((scene, index) => {
+        scene.style.opacity = index === sceneIndex ? "1" : "0";
+      });
+      adventureBackdrop.dataset.scene = storyScenes[sceneIndex].dataset.scene;
     }
 
     // 확률표에서 이번 계산에 적용할 버프나 디버프를 하나 뽑습니다.
