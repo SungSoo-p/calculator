@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>계산기</title>
+  <style>
+    /* 화면을 가운데에 배치하고 파스텔 계산기 색상을 지정합니다. */
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f7f1f8;
+      color: #51465a;
+    }
+
+    /* 요소 크기 계산을 쉽게 하도록 테두리까지 너비에 포함합니다. */
+    * {
+      box-sizing: border-box;
+    }
+
+    /* 계산기를 화면 가운데에 놓고 파스텔 배경을 만듭니다. */
+    body {
+      min-width: 280px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(ellipse at 50% 35%, #fffafd 0%, #f7eff6 55%, #edf3fb 100%);
+    }
+
+    /* 큰 화면에서는 계산기 옆에 파트너 캐릭터를 나란히 둡니다. */
+    .game-layout {
+      width: min(100%, 556px);
+      display: grid;
+      grid-template-columns: minmax(0, 360px) minmax(160px, 180px);
+      align-items: stretch;
+      gap: 16px;
+    }
+
+    /* 계산기 카드의 크기와 모서리, 그림자를 설정합니다. */
+    .calculator {
+      width: min(100%, 360px);
+      padding: 22px;
+      border: 1px solid #f0e4ef;
+      border-radius: 30px;
+      background: #fffafd;
+      box-shadow: 0 24px 70px #77617d1c;
+    }
+
+    /* 계산할 때마다 채워지는 경험치 막대입니다. */
+    .game-panel {
+      display: grid;
+      gap: 7px;
+      margin: 0 4px 8px;
+      color: #806b91;
+      font: 700 11px/1.2 monospace;
+      letter-spacing: 0.5px;
+    }
+
+    .game-panel-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .game-panel.event-buff .game-label {
+      color: #568b77;
+    }
+
+    .game-panel.event-buff .xp-track {
+      border-color: #cce8dc;
+      background: #eaf6ef;
+    }
+
+    .game-panel.event-buff .xp-progress {
+      background: linear-gradient(90deg, #9bd6b8, #b7d99a);
+    }
+
+    .game-panel.event-debuff .game-label {
+      color: #bd6f78;
+    }
+
+    .game-panel.event-debuff .xp-track {
+      border-color: #f0cbd0;
+      background: #fbebed;
+    }
+
+    .game-panel.event-debuff .xp-progress {
+      background: linear-gradient(90deg, #edb3b8, #d98e9a);
+    }
+
+    .game-panel.rare-event .xp-progress {
+      background: linear-gradient(90deg, #ffe58a, #f3a5cf, #a68ae8);
+    }
+
+    .game-label {
+      color: #a58be0;
+      letter-spacing: 1px;
+    }
+
+    .xp-track {
+      height: 8px;
+      overflow: hidden;
+      border: 1px solid #e8def1;
+      border-radius: 999px;
+      background: #f0ebf5;
+    }
+
+    .xp-progress {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #c8a9ee, #93d6c6);
+      transition: width 250ms ease;
+    }
+
+    .xp-caption {
+      color: #9a8b9f;
+      font-size: 9px;
+      font-weight: 500;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    #buff-hint {
+      display: block;
+      white-space: nowrap;
+    }
+
+    .xp-value-caption {
+      color: #9a8b9f;
+      font-size: 10px;
+      line-height: 1.2;
+      text-align: right;
+    }
+
+    .base-xp-caption {
+      margin: 0;
+      color: #bdb298;
+      font-size: 9px;
+      line-height: 1.3;
+      text-align: right;
+    }
+
+    #xp-value {
+      white-space: nowrap;
+    }
+
+    /* 버프, 디버프, 레벨 변화를 잠깐 알립니다. */
+    .game-toast {
+      display: none;
+      margin: 0 0 4px;
+      padding: 9px 12px;
+      border: 1px solid #dfd0f0;
+      border-radius: 999px;
+      background: #fffafd;
+      box-shadow: 0 4px 14px #77617d1c;
+      color: #70558a;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .game-toast.visible {
+      display: block;
+      animation: toast-pop 180ms ease-out;
+    }
+
+    .game-toast.buff-toast {
+      border-color: #d3b5ed;
+      background: #fbf3ff;
+      color: #79519b;
+    }
+
+    .game-toast.debuff-toast {
+      border-color: #efc3c8;
+      background: #fff3f3;
+      color: #a64e5a;
+    }
+
+    @keyframes toast-pop {
+      from {
+        opacity: 0;
+        transform: translateY(-5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 입력 식과 현재 숫자가 겹치지 않도록 오른쪽 정렬합니다. */
+    .screen {
+      min-height: 125px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      gap: 12px;
+      padding: 10px 4px 24px;
+      overflow: hidden;
+    }
+
+    /* 긴 식과 숫자는 한 줄로 유지하고 가로로 확인할 수 있게 합니다. */
+    .expression,
+    .display {
+      width: 100%;
+      overflow-x: auto;
+      white-space: nowrap;
+      text-align: right;
+      scrollbar-width: none;
+    }
+
+    /* 가로 스크롤은 유지하고 스크롤 막대만 숨깁니다. */
+    .expression::-webkit-scrollbar,
+    .display::-webkit-scrollbar {
+      display: none;
+    }
+
+    .expression {
+      min-height: 24px;
+      color: #9a8b9f;
+      font-size: 17px;
+    }
+
+    .display {
+      min-height: 64px;
+      font-size: clamp(42px, 13vw, 58px);
+      font-weight: 300;
+      line-height: 1.1;
+      letter-spacing: -2px;
+    }
+
+    .display.error {
+      color: #b94f58;
+      font-size: clamp(23px, 7vw, 30px);
+      letter-spacing: -0.5px;
+    }
+
+    /* 버프와 디버프가 발동하면 계산기와 진행 바를 잠깐 강조합니다. */
+    .calculator.event-buff {
+      animation: buff-flash 750ms ease-out;
+    }
+
+    .calculator.event-buff.rare-event {
+      animation-duration: 1100ms;
+      border-color: #e4c96e;
+    }
+
+    .calculator.event-debuff {
+      animation: debuff-shake 450ms ease-in-out;
+      border-color: #e8aab1;
+    }
+
+    @keyframes buff-flash {
+      35% {
+        transform: scale(1.025);
+        box-shadow: 0 0 35px #9bd6b8bb, 0 24px 70px #77617d1c;
+      }
+    }
+
+    @keyframes debuff-shake {
+      25%,
+      75% {
+        transform: translateX(-4px);
+      }
+      50% {
+        transform: translateX(4px);
+      }
+    }
+
+    /* 버튼은 4열로 배치하고 종류별 색상을 적용합니다. */
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    button {
+      min-width: 0;
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 50%;
+      color: #51465a;
+      background: #eee8f5;
+      font: inherit;
+      font-size: 26px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 100ms ease, filter 100ms ease, background 100ms ease;
+    }
+
+    button:hover {
+      filter: brightness(1.16);
+    }
+
+    button:active,
+    button.pressed {
+      transform: scale(0.92);
+      filter: brightness(1.3);
+    }
+
+    button:focus-visible {
+      outline: 3px solid #ff950080;
+      outline-offset: 3px;
+    }
+
+    button.utility {
+      color: #655568;
+      background: #f2e5ed;
+      font-size: 22px;
+    }
+
+    button.operator,
+    button.equals {
+      color: #80533c;
+      background: #ffd9bf;
+    }
+
+    button.operator.selected {
+      color: #865a67;
+      background: #f9e3eb;
+    }
+
+    button.zero {
+      border-radius: 50%;
+    }
+
+    /* 레벨에 따라 성장하는 파트너 캐릭터 카드입니다. */
+    .companion {
+      position: relative;
+      width: 100%;
+      min-height: 320px;
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 22px 16px;
+      overflow: hidden;
+      border: 1px solid #e8def1;
+      border-radius: 28px;
+      background: linear-gradient(155deg, #fffafd, #f3effb 58%, #edf8f4);
+      box-shadow: 0 18px 48px #77617d16;
+      text-align: center;
+    }
+
+    .companion::before,
+    .companion::after {
+      position: absolute;
+      color: #c2a9e8;
+      content: "✦";
+      opacity: 0.75;
+    }
+
+    .companion::before {
+      top: 24px;
+      left: 20px;
+      font-size: 15px;
+    }
+
+    .companion::after {
+      right: 22px;
+      bottom: 28px;
+      color: #9dcfbd;
+      font-size: 19px;
+    }
+
+    .companion-level {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 6px 9px;
+      border: 1px solid #e2d6f1;
+      border-radius: 999px;
+      background: #fffafdcc;
+      color: #806b91;
+      font: 700 10px/1 monospace;
+    }
+
+    .companion-avatar-wrap {
+      width: 116px;
+      height: 116px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #e7def4;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 25%, #fff 0%, #f5eefe 58%, #e8f6f1 100%);
+      box-shadow: inset 0 0 22px #fff, 0 8px 22px #aa91c122;
+    }
+
+    .companion-avatar {
+      display: block;
+      font-size: 68px;
+      line-height: 1;
+      filter: drop-shadow(0 5px 5px #715a7722);
+      animation: companion-float 2.4s ease-in-out infinite;
+    }
+
+    .companion-info {
+      display: grid;
+      gap: 5px;
+    }
+
+    .companion-stage {
+      margin: 0;
+      color: #a58be0;
+      font: 700 9px/1.2 monospace;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .companion-name {
+      margin: 0;
+      color: #62506e;
+      font-size: 17px;
+    }
+
+    .companion-description {
+      max-width: 150px;
+      margin: 0;
+      color: #92869a;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .companion.evolving .companion-avatar {
+      animation: companion-evolve 850ms ease-out;
+    }
+
+    .companion.event-buff.rare-event .companion-avatar-wrap {
+      box-shadow: 0 0 28px #efd27daa, inset 0 0 22px #fff;
+    }
+
+    .companion.event-debuff .companion-avatar-wrap {
+      animation: debuff-shake 450ms ease-in-out;
+      box-shadow: 0 0 18px #e9aab177, inset 0 0 22px #fff;
+    }
+
+    .companion.event-buff .companion-avatar-wrap {
+      animation: buff-flash 750ms ease-out;
+    }
+
+    @keyframes companion-float {
+      50% {
+        transform: translateY(-5px);
+      }
+    }
+
+    @keyframes companion-evolve {
+      35% {
+        transform: scale(1.35) rotate(-8deg);
+        filter: drop-shadow(0 0 12px #d4a7ed);
+      }
+      70% {
+        transform: scale(0.9) rotate(6deg);
+      }
+      100% {
+        transform: scale(1) rotate(0);
+      }
+    }
+
+    /* 좁은 화면에서는 여백과 버튼 간격을 줄입니다. */
+    @media (max-width: 340px) {
+      .calculator {
+        padding: 16px;
+      }
+
+      .keys {
+        gap: 8px;
+      }
+
+      button {
+        font-size: 23px;
+      }
+    }
+
+    /* 작은 화면에서는 캐릭터 카드를 계산기 아래에 가로로 배치합니다. */
+    @media (max-width: 620px) {
+      .game-layout {
+        width: min(100%, 360px);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+
+      .companion {
+        min-height: 132px;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 16px;
+        padding: 14px 18px;
+        text-align: left;
+      }
+
+      .companion-avatar-wrap {
+        width: 88px;
+        height: 88px;
+        flex: 0 0 88px;
+      }
+
+      .companion-avatar {
+        font-size: 52px;
+      }
+
+      .companion-info {
+        text-align: left;
+      }
+
+      .companion-description {
+        max-width: 190px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* 탐험 장비처럼 보이도록 금속 외장과 유리 화면을 입힙니다. */
+    :root {
+      color-scheme: dark;
+      background: #10191b;
+      color: #e8e1cf;
+    }
+
+    body {
+      background: #10191b;
+      isolation: isolate;
+    }
+
+    .game-layout {
+      position: relative;
+      z-index: 1;
+    }
+
+    .app-intro {
+      grid-column: 1 / -1;
+      padding: 2px 4px 0;
+      color: #eee5d1;
+      text-shadow: 0 2px 10px #07100ecc;
+    }
+
+    .app-intro-kicker {
+      margin: 0 0 5px;
+      color: #dfc27e;
+      font: 700 10px/1.2 monospace;
+      letter-spacing: 2px;
+    }
+
+    .app-intro h1 {
+      margin: 0 0 5px;
+      font-size: clamp(22px, 3vw, 29px);
+      letter-spacing: -0.5px;
+    }
+
+    .app-intro-description {
+      margin: 0;
+      color: #d3cebc;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .adventure-backdrop {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .calculator {
+      border: 1px solid #77847a;
+      border-radius: 26px;
+      background: linear-gradient(145deg, #3b4740 0%, #252d29 42%, #171e1b 100%);
+      box-shadow: 0 28px 70px #050a0bd9, inset 0 1px #ffffff36, inset 0 -4px #0a100eaa;
+    }
+
+    .game-panel {
+      color: #d3c7a6;
+    }
+
+    .game-label {
+      color: #d8b76e;
+    }
+
+    .game-panel-heading > span:last-child {
+      color: #e5d7b6;
+    }
+
+    .xp-track {
+      border-color: #687365;
+      background: #131b17;
+      box-shadow: inset 0 2px 4px #0009;
+    }
+
+    .xp-progress {
+      background: linear-gradient(90deg, #9dba7a, #e2bd69);
+      box-shadow: 0 0 10px #d5b66b88;
+    }
+
+    .game-panel.event-buff .game-label {
+      color: #b7d88e;
+    }
+
+    .game-panel.event-debuff .game-label {
+      color: #f0a3a0;
+    }
+
+    .game-panel.event-buff .xp-progress {
+      background: linear-gradient(90deg, #9bd6a7, #e4cf75);
+    }
+
+    .game-panel.event-debuff .xp-progress {
+      background: linear-gradient(90deg, #ef9d91, #ad5260);
+    }
+
+    .xp-caption,
+    .xp-value-caption {
+      color: #c1b89f;
+    }
+
+    .game-toast {
+      border-color: #897650;
+      background: #202a25;
+      color: #f0dfb8;
+      box-shadow: 0 8px 24px #0008;
+    }
+
+    .game-toast.buff-toast {
+      border-color: #a4bd79;
+      background: #273328;
+      color: #d4e6ad;
+    }
+
+    .game-toast.debuff-toast {
+      border-color: #b16a68;
+      background: #342523;
+      color: #f0b5ac;
+    }
+
+    .screen {
+      margin-bottom: 16px;
+      padding: 14px 14px 18px;
+      border: 1px solid #607367;
+      border-radius: 18px;
+      background: linear-gradient(150deg, #17231e, #0d1512 80%);
+      box-shadow: inset 0 3px 12px #000c, inset 0 1px #ffffff1a, 0 1px #ffffff12;
+    }
+
+    .expression {
+      color: #a8bb98;
+    }
+
+    .display {
+      color: #f0eddb;
+      text-shadow: 0 0 16px #c2d4a333;
+    }
+
+    .display.error {
+      color: #ffaaa0;
+    }
+
+    button {
+      border: 1px solid #758074;
+      color: #f0ead8;
+      background: linear-gradient(155deg, #727a6e, #424a43 58%, #343b36);
+      box-shadow: inset 0 1px #ffffff45, inset 0 -4px #161d19a8, 0 3px 7px #05080788;
+    }
+
+    button:hover {
+      filter: brightness(1.2);
+    }
+
+    button:active,
+    button.pressed {
+      box-shadow: inset 0 3px 8px #090e0ccc, 0 1px 2px #0008;
+    }
+
+    button:focus-visible {
+      outline-color: #e6ca82;
+    }
+
+    button.utility {
+      border-color: #a18a5a;
+      color: #f3e5c1;
+      background: linear-gradient(155deg, #8b7951, #5c513b 70%, #494332);
+      box-shadow: inset 0 1px #fff5c144, inset 0 -4px #27251ea8, 0 3px 7px #05080788;
+    }
+
+    button.operator,
+    button.equals {
+      border-color: #d6a461;
+      color: #2a2015;
+      background: linear-gradient(155deg, #f3c878, #cb8545 62%, #9a5c32);
+      box-shadow: inset 0 1px #fff5d788, inset 0 -4px #784326a8, 0 3px 8px #05080799;
+    }
+
+    button.operator.selected {
+      border-color: #f4d98e;
+      color: #282319;
+      background: linear-gradient(155deg, #f7e6a8, #dfb86c);
+      box-shadow: 0 0 14px #e6c46b88, inset 0 1px #fff9dc;
+    }
+
+    /* 파트너 카드를 바위와 가죽 장비를 닮은 질감으로 표현합니다. */
+    .companion {
+      border-color: #69766b;
+      background:
+        linear-gradient(155deg, #39443bdf, #202a25ed 56%, #18211eF2),
+        radial-gradient(ellipse at 50% 25%, #a48a5a44, transparent 60%);
+      box-shadow: 0 22px 54px #050a0bc7, inset 0 1px #ffffff24, inset 0 -3px #090f0c99;
+    }
+
+    .companion::before {
+      color: #d5bb78;
+      content: "✧";
+    }
+
+    .companion::after {
+      color: #91aa7b;
+      content: "✦";
+    }
+
+    .companion-level {
+      border-color: #a28a56;
+      background: linear-gradient(145deg, #51472f, #292b23);
+      color: #f1d99e;
+      box-shadow: inset 0 1px #fff3c833, 0 2px 5px #0006;
+    }
+
+    .companion-avatar-wrap {
+      border: 1px solid #95815a;
+      background:
+        radial-gradient(circle at 38% 30%, #899279 0%, #414b3e 48%, #202920 100%);
+      box-shadow: inset 0 0 20px #0008, 0 10px 24px #0007;
+    }
+
+    .companion-avatar {
+      width: 106px;
+      height: 106px;
+      overflow: visible;
+      filter: drop-shadow(0 8px 7px #050806a8);
+    }
+
+    .companion-stage {
+      color: #d2b66f;
+      letter-spacing: 0.7px;
+    }
+
+    .companion-name {
+      color: #f0e2c0;
+      text-shadow: 0 1px 8px #0008;
+    }
+
+    .companion-description {
+      color: #c2b9a2;
+    }
+
+    .companion.evolving .companion-avatar {
+      animation: companion-evolve 850ms ease-out;
+    }
+
+    .companion-avatar .avatar-gear,
+    .companion-avatar .avatar-aura {
+      opacity: 0;
+      transition: opacity 350ms ease;
+    }
+
+    #companion[data-evolution="2"] .avatar-scarf,
+    #companion[data-evolution="3"] .avatar-scarf,
+    #companion[data-evolution="4"] .avatar-scarf,
+    #companion[data-evolution="5"] .avatar-scarf,
+    #companion[data-evolution="6"] .avatar-scarf,
+    #companion[data-evolution="7"] .avatar-scarf,
+    #companion[data-evolution="8"] .avatar-scarf,
+    #companion[data-evolution="3"] .avatar-satchel,
+    #companion[data-evolution="4"] .avatar-satchel,
+    #companion[data-evolution="5"] .avatar-satchel,
+    #companion[data-evolution="6"] .avatar-satchel,
+    #companion[data-evolution="7"] .avatar-satchel,
+    #companion[data-evolution="8"] .avatar-satchel,
+    #companion[data-evolution="4"] .avatar-feather,
+    #companion[data-evolution="5"] .avatar-feather,
+    #companion[data-evolution="6"] .avatar-feather,
+    #companion[data-evolution="7"] .avatar-feather,
+    #companion[data-evolution="8"] .avatar-feather,
+    #companion[data-evolution="5"] .avatar-armor,
+    #companion[data-evolution="6"] .avatar-armor,
+    #companion[data-evolution="7"] .avatar-armor,
+    #companion[data-evolution="8"] .avatar-armor,
+    #companion[data-evolution="6"] .avatar-gem,
+    #companion[data-evolution="7"] .avatar-gem,
+    #companion[data-evolution="8"] .avatar-gem,
+    #companion[data-evolution="7"] .avatar-circlet,
+    #companion[data-evolution="8"] .avatar-circlet,
+    #companion[data-evolution="8"] .avatar-aura {
+      opacity: 1;
+    }
+
+    .calculator.event-buff {
+      animation-name: buff-flash;
+    }
+
+    @media (max-width: 620px) {
+      .companion-avatar {
+        width: 80px;
+        height: 80px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <!-- 산과 숲, 안개를 겹쳐 만든 모험 배경입니다. -->
+  <svg class="adventure-backdrop" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="adventure-sky" x2="0" y2="1">
+        <stop stop-color="#14252e"/>
+        <stop offset=".48" stop-color="#43534c"/>
+        <stop offset="1" stop-color="#b07d55"/>
+      </linearGradient>
+      <radialGradient id="adventure-sun">
+        <stop stop-color="#ffe2a1" stop-opacity=".85"/>
+        <stop offset=".35" stop-color="#eab774" stop-opacity=".3"/>
+        <stop offset="1" stop-color="#eab774" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="mountain-far" x2="0" y2="1">
+        <stop stop-color="#778276"/>
+        <stop offset="1" stop-color="#35433d"/>
+      </linearGradient>
+      <linearGradient id="mountain-near" x2="0" y2="1">
+        <stop stop-color="#394840"/>
+        <stop offset="1" stop-color="#17231f"/>
+      </linearGradient>
+      <linearGradient id="adventure-fog" x2="0" y2="1">
+        <stop stop-color="#e6c594" stop-opacity="0"/>
+        <stop offset=".5" stop-color="#e6c594" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#d0bb92" stop-opacity="0"/>
+      </linearGradient>
+      <pattern id="scene-grain" width="72" height="72" patternUnits="userSpaceOnUse">
+        <circle cx="7" cy="12" r="1" fill="#fff" opacity=".28"/>
+        <circle cx="43" cy="31" r=".8" fill="#fff" opacity=".22"/>
+        <circle cx="61" cy="58" r="1" fill="#080e0b" opacity=".3"/>
+        <circle cx="22" cy="53" r=".7" fill="#fff" opacity=".2"/>
+      </pattern>
+      <filter id="sun-haze" x="-80%" y="-80%" width="260%" height="260%">
+        <feGaussianBlur stdDeviation="30"/>
+      </filter>
+    </defs>
+    <rect width="1600" height="1000" fill="url(#adventure-sky)"/>
+    <circle cx="1195" cy="245" r="205" fill="url(#adventure-sun)"/>
+    <circle cx="1195" cy="245" r="57" fill="#f3d9a1" opacity=".72"/>
+    <path d="M0 465 150 367 264 419 440 280 584 397 760 247 906 394 1094 286 1265 408 1438 300 1600 408V760H0Z" fill="url(#mountain-far)" opacity=".8"/>
+    <path d="m348 337 92-57 69 57-68-22-35 14-30-13Zm343-32 69-58 72 69-61-32-37 18-25-15Zm403 15 94-54 74 53-73-20-45 18-29-12Z" fill="#b9b8a0" opacity=".28"/>
+    <path d="M0 552 190 438 353 511 535 391 702 508 862 390 1035 523 1204 411 1376 515 1510 432 1600 481V820H0Z" fill="url(#mountain-near)"/>
+    <path d="M0 618Q208 541 398 600T790 584T1172 595T1600 555V1000H0Z" fill="#293a32"/>
+    <path d="M0 711Q243 607 488 690T927 675T1327 638T1600 678V1000H0Z" fill="#1d3028"/>
+    <path d="M700 1000Q765 862 919 789T1187 638Q1084 766 1001 839T918 1000Z" fill="#849080" opacity=".25"/>
+    <path d="M0 604H1600V765Q1238 688 1030 735T570 739T0 776Z" fill="url(#adventure-fog)"/>
+    <g fill="#111e19" opacity=".94">
+      <path d="m24 1000 0-238 40-68 40 68v238Zm76 0 0-192 33-55 33 55v192Zm116 0 0-274 45-77 46 77v274Zm117 0 0-220 39-66 39 66v220Zm165 0 0-294 49-83 49 83v294Zm184 0 0-220 38-64 38 64v220Zm196 0 0-286 47-80 47 80v286Zm184 0 0-235 40-68 40 68v235Zm182 0 0-302 51-87 51 87v302Zm160 0 0-222 38-64 38 64v222Z"/>
+    </g>
+    <rect width="1600" height="1000" fill="url(#scene-grain)" opacity=".22"/>
+    <rect width="1600" height="1000" fill="#07100e" opacity=".18"/>
+  </svg>
+  <!-- 계산기와 파트너 캐릭터를 한 화면에 함께 배치합니다. -->
+  <div class="game-layout">
+    <!-- 첫 방문자에게 앱의 계산 및 성장 방식을 안내합니다. -->
+    <header class="app-intro">
+      <p class="app-intro-kicker">ADVENTURE CALCULATOR</p>
+      <h1>모험 계산기</h1>
+      <p class="app-intro-description">사칙연산으로 XP를 모으고, 랜덤 버프·디버프를 만나며 동료를 성장시키는 계산기 게임입니다.</p>
+    </header>
+    <!-- 계산기 표시창과 버튼 영역을 담는 메인 카드입니다. -->
+    <main class="calculator" id="calculator" aria-label="계산기">
+      <!-- 계산 횟수에 따라 XP와 레벨 진행도를 보여줍니다. -->
+      <section class="game-panel" id="game-panel" aria-label="계산 경험치">
+        <div class="game-panel-heading">
+          <span class="game-label">CALC QUEST</span>
+          <span id="level-value">LV. 1</span>
+        </div>
+        <div class="xp-track" role="progressbar" aria-label="다음 레벨까지 경험치" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0">
+          <div class="xp-progress" id="xp-progress"></div>
+        </div>
+        <div class="xp-caption">
+            <span id="buff-hint">계산시 랜덤으로 버프 또는 디버프가 발동합니다!</span>
+        </div>
+        <div class="xp-value-caption">
+          <span id="xp-value">0 / 50 XP</span>
+        </div>
+        <p class="base-xp-caption">계산 기본 보상 +10 XP · 이벤트 적용 전</p>
+      </section>
+      <div class="game-toast" id="game-toast" role="status" aria-live="polite"></div>
+      <!-- 입력 중인 식과 현재 숫자를 보여줍니다. -->
+      <section class="screen" aria-live="polite" aria-atomic="true">
+        <div class="expression" id="expression"></div>
+        <div class="display" id="display">0</div>
+      </section>
+      <!-- 버튼의 data 속성을 이용해 숫자와 동작을 구분합니다. -->
+      <section class="keys" aria-label="계산기 버튼">
+        <button class="utility" data-action="clear" aria-label="전체 지우기">AC</button>
+        <button class="utility" data-action="backspace" aria-label="한 글자 지우기">⌫</button>
+        <button class="utility" data-action="percent" aria-label="퍼센트">%</button>
+        <button class="operator" data-operator="/" aria-label="나누기">÷</button>
+
+        <button data-digit="7">7</button>
+        <button data-digit="8">8</button>
+        <button data-digit="9">9</button>
+        <button class="operator" data-operator="*" aria-label="곱하기">×</button>
+
+        <button data-digit="4">4</button>
+        <button data-digit="5">5</button>
+        <button data-digit="6">6</button>
+        <button class="operator" data-operator="-" aria-label="빼기">−</button>
+
+        <button data-digit="1">1</button>
+        <button data-digit="2">2</button>
+        <button data-digit="3">3</button>
+        <button class="operator" data-operator="+" aria-label="더하기">+</button>
+
+        <button class="utility" data-action="sign" aria-label="부호 바꾸기">±</button>
+        <button class="zero" data-digit="0">0</button>
+        <button data-action="decimal" aria-label="소수점">.</button>
+        <button class="equals" data-action="equals" aria-label="계산하기">=</button>
+      </section>
+    </main>
+    <!-- 경험치를 쌓으면 단계별로 진화하는 계산 파트너입니다. -->
+    <aside class="companion" id="companion" data-evolution="1" aria-label="계산 파트너 캐릭터">
+      <span class="companion-level" id="companion-level">LV. 1</span>
+      <div class="companion-avatar-wrap">
+        <svg class="companion-avatar" id="companion-avatar" viewBox="0 0 180 180" role="img" aria-label="숲의 길동무">
+          <defs>
+            <radialGradient id="fox-fur" cx=".35" cy=".24" r=".82">
+              <stop stop-color="#f2bc72"/>
+              <stop offset=".52" stop-color="#bd713d"/>
+              <stop offset="1" stop-color="#663a29"/>
+            </radialGradient>
+            <linearGradient id="fox-shadow-fur" x2=".8" y2="1">
+              <stop stop-color="#d78a4c"/>
+              <stop offset="1" stop-color="#713e2c"/>
+            </linearGradient>
+            <linearGradient id="fox-cream" x2="0" y2="1">
+              <stop stop-color="#fff0d3"/>
+              <stop offset="1" stop-color="#cba783"/>
+            </linearGradient>
+            <linearGradient id="fox-cloak" x2=".8" y2="1">
+              <stop stop-color="#75836a"/>
+              <stop offset=".6" stop-color="#35483c"/>
+              <stop offset="1" stop-color="#202d27"/>
+            </linearGradient>
+            <linearGradient id="fox-leather" x2="0" y2="1">
+              <stop stop-color="#c99a59"/>
+              <stop offset="1" stop-color="#70482d"/>
+            </linearGradient>
+            <radialGradient id="fox-eye">
+              <stop stop-color="#d6b66e"/>
+              <stop offset=".55" stop-color="#7e542f"/>
+              <stop offset="1" stop-color="#171916"/>
+            </radialGradient>
+            <filter id="fox-shadow" x="-40%" y="-40%" width="180%" height="190%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur"/>
+              <feOffset dy="3" result="offset"/>
+              <feComponentTransfer>
+                <feFuncA type="linear" slope=".35"/>
+              </feComponentTransfer>
+              <feMerge>
+                <feMergeNode/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <ellipse cx="92" cy="163" rx="43" ry="7" fill="#080d0a" opacity=".48"/>
+          <g filter="url(#fox-shadow)">
+            <path d="M56 126C35 139 20 130 23 115c3-13 18-22 35-20 14 2 24 11 31 21l-9 20c-10-9-15-13-24-10Z" fill="url(#fox-shadow-fur)"/>
+            <path d="M29 115c3-10 14-15 24-13 8 1 11 7 9 12-3 7-11 8-17 5 1 7 9 10 18 7-11 13-38 8-34-11Z" fill="url(#fox-cream)"/>
+            <path d="M59 112c1-21 17-34 34-34s34 13 36 34l9 39H50Z" fill="url(#fox-fur)"/>
+            <path d="M67 139c-2 9-2 16 6 18h10l3-24Zm38-6 3 24h12c7-3 7-10 4-18l-5-13Z" fill="#8c5636"/>
+            <path d="M47 61 39 18c-1-6 3-9 8-5l32 29c9-3 20-3 29 0l31-29c5-4 9-1 8 5l-8 43c7 12 9 28 3 42-7 18-25 31-53 31S51 121 43 103c-6-14-4-30 4-42Z" fill="url(#fox-fur)"/>
+            <path d="m49 48-5-27 21 21c-6 1-11 3-16 6Zm81 0 5-27-21 21c6 1 11 3 16 6Z" fill="#8e4d32"/>
+            <path d="m53 47-3-15 13 13Zm73 0 3-15-13 13Z" fill="#d99a77" opacity=".86"/>
+            <path d="M51 83c4-17 17-27 39-27s35 10 39 27c-4 17-19 31-39 31S55 100 51 83Z" fill="url(#fox-cream)"/>
+            <path d="M61 75c5-5 14-6 20-1" fill="none" stroke="#573a2c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M99 74c6-6 15-5 20 1" fill="none" stroke="#573a2c" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="71" cy="82" rx="6" ry="8" fill="url(#fox-eye)"/>
+            <ellipse cx="109" cy="82" rx="6" ry="8" fill="url(#fox-eye)"/>
+            <circle cx="73" cy="79" r="2" fill="#fff4d8"/>
+            <circle cx="111" cy="79" r="2" fill="#fff4d8"/>
+            <path d="M77 91q13-8 26 0c-1 12-7 18-13 18s-12-6-13-18Z" fill="#f7dfbd"/>
+            <path d="m84 91 6-4 7 4-6 6Z" fill="#422b24"/>
+            <path d="M91 96v5m0 0q-5 6-10 1m10-1q5 6 10 1" fill="none" stroke="#654332" stroke-width="2" stroke-linecap="round"/>
+            <path class="avatar-gear avatar-scarf" d="M54 111q36 17 75-1l8 13q-41 24-89 2Z" fill="url(#fox-cloak)" stroke="#b7965a" stroke-width="2"/>
+            <path class="avatar-gear avatar-scarf" d="m111 124 17 3-7 27-16-6Z" fill="#52634e" stroke="#b7965a" stroke-width="2"/>
+            <path class="avatar-gear avatar-satchel" d="M112 123q17-5 25 8l-3 22q-14 8-27-1l-2-18Z" fill="url(#fox-leather)" stroke="#e0bf7a" stroke-width="2"/>
+            <path class="avatar-gear avatar-satchel" d="m111 132 22 1m-20 8 19 1" fill="none" stroke="#503b2b" stroke-width="2"/>
+            <path class="avatar-gear avatar-feather" d="M124 45q27-29 20-1-5 15-20 19 9-12 8-22-3 8-12 13Z" fill="#91a276" stroke="#d0bd7e" stroke-width="2"/>
+            <path class="avatar-gear avatar-armor" d="M56 118q34 15 69-1l-5 21q-29 17-58 0Z" fill="url(#fox-leather)" stroke="#dfbd79" stroke-width="2"/>
+            <path class="avatar-gear avatar-gem" d="m91 126 8 8-8 10-8-10Z" fill="#78a79a" stroke="#f1d88e" stroke-width="2"/>
+            <path class="avatar-gear avatar-circlet" d="M61 54q29-13 59 0" fill="none" stroke="#e4c57e" stroke-width="4" stroke-linecap="round"/>
+            <path class="avatar-gear avatar-circlet" d="m87 45 4-9 5 9-5 5Z" fill="#9dc6af" stroke="#f0d48a" stroke-width="1.5"/>
+            <path class="avatar-aura" d="M36 80q-9-37 21-55m67 0q30 18 21 55M39 119q-10 22 4 34m94-34q10 22-4 34" fill="none" stroke="#f0d88e" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+          </g>
+        </svg>
+      </div>
+      <div class="companion-info">
+        <p class="companion-stage" id="companion-stage">새끼 여우 · 진화 1단계</p>
+        <h2 class="companion-name" id="companion-name">숲의 길동무</h2>
+        <p class="companion-description" id="companion-description">낯선 숲길을 함께 걷는 작은 동료예요.</p>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // 화면 요소와 현재 입력값, 게임 진행 상태를 보관합니다.
+    const display = document.getElementById("display");
+    const expression = document.getElementById("expression");
+    const keys = document.querySelector(".keys");
+    const calculator = document.getElementById("calculator");
+    const gamePanel = document.getElementById("game-panel");
+    const levelValue = document.getElementById("level-value");
+    const xpValue = document.getElementById("xp-value");
+    const xpProgress = document.getElementById("xp-progress");
+    const xpTrack = document.querySelector(".xp-track");
+    const buffHint = document.getElementById("buff-hint");
+    const gameToast = document.getElementById("game-toast");
+    const companion = document.getElementById("companion");
+    const companionAvatar = document.getElementById("companion-avatar");
+    const companionStage = document.getElementById("companion-stage");
+    const companionName = document.getElementById("companion-name");
+    const companionDescription = document.getElementById("companion-description");
+    const companionLevel = document.getElementById("companion-level");
+    let current = "0";
+    let storedValue = null;
+    let pendingOperator = null;
+    let waitingForOperand = false;
+    let hasError = false;
+    let totalXp = 0;
+    let toastTimer;
+    let eventFlashTimer;
+    let hintTimer;
+    let evolutionTimer;
+    const xpPerLevel = 50;
+    // 숫자는 계산 한 번마다 해당 이벤트가 나올 확률(%)입니다.
+    const randomEvents = [
+      { type: "multiplier", value: 2, probability: 15 },
+      { type: "multiplier", value: 3, probability: 7.5 },
+      { type: "multiplier", value: 4, probability: 3.5 },
+      { type: "multiplier", value: 5, probability: 1.5 },
+      { type: "multiplier", value: 6, probability: 1 },
+      { type: "multiplier", value: 7, probability: 0.6 },
+      { type: "multiplier", value: 8, probability: 0.4 },
+      { type: "multiplier", value: 9, probability: 0.3 },
+      { type: "multiplier", value: 10, probability: 0.2 },
+      { type: "penalty", value: 10, probability: 10 },
+      { type: "penalty", value: 20, probability: 5 },
+      { type: "penalty", value: 30, probability: 2.5 },
+      { type: "penalty", value: 40, probability: 1.5 },
+      { type: "penalty", value: 50, probability: 1 }
+    ];
+    const evolutions = [
+      { stage: "새끼 여우", name: "숲의 길동무", description: "낯선 숲길을 함께 걷는 작은 동료예요." },
+      { stage: "탐험가", name: "숲의 탐험가", description: "낡은 스카프를 두르고 길을 나섰어요." },
+      { stage: "추적자", name: "산악 추적자", description: "가죽 가방에 지도와 나침반을 챙겼어요." },
+      { stage: "유적 수호자", name: "유적 수호자", description: "고대의 깃털 장식을 얻었어요." },
+      { stage: "정찰대장", name: "황혼의 정찰대장", description: "튼튼한 갑옷으로 원정을 이끌어요." },
+      { stage: "길잡이", name: "고대의 길잡이", description: "가슴의 보석이 오래된 길을 비춰요." },
+      { stage: "용의 동행자", name: "용의 동행자", description: "금빛 관을 쓰고 높은 산을 넘어가요." },
+      { stage: "전설의 수호자", name: "전설의 숲 수호자", description: "숲의 고대 정령과 하나가 되었어요." }
+    ];
+
+    // 레벨에 맞는 캐릭터 모습과 설명을 화면에 반영합니다.
+    function updateCompanion(level, evolved) {
+      const form = evolutions[Math.min(level - 1, evolutions.length - 1)];
+      companion.dataset.evolution = String(Math.min(level, evolutions.length));
+      companionAvatar.setAttribute("aria-label", form.name);
+      companionName.textContent = form.name;
+      companionStage.textContent = `${form.stage} · 진화 ${level}단계`;
+      companionDescription.textContent = form.description;
+      companionLevel.textContent = `LV. ${level}`;
+      if (evolved) {
+        window.clearTimeout(evolutionTimer);
+        companion.classList.remove("evolving");
+        void companion.offsetWidth;
+        companion.classList.add("evolving");
+        evolutionTimer = window.setTimeout(() => companion.classList.remove("evolving"), 900);
+      }
+    }
+
+    // 확률표에서 이번 계산에 적용할 버프나 디버프를 하나 뽑습니다.
+    function rollRandomEvent() {
+      const roll = Math.random() * 100;
+      let threshold = 0;
+      for (const event of randomEvents) {
+        threshold += event.probability;
+        if (roll < threshold) return event;
+      }
+      return null;
+    }
+
+    // 이벤트가 발동하면 계산기와 캐릭터에 종류별 효과를 줍니다.
+    function playEventEffect(event) {
+      const effectClass = event.type === "multiplier" ? "event-buff" : "event-debuff";
+      const isRare = event.type === "multiplier" && event.value >= 5;
+      const elements = [calculator, gamePanel, companion];
+      elements.forEach((element) => {
+        element.classList.remove("event-buff", "event-debuff", "rare-event");
+      });
+      void calculator.offsetWidth;
+      elements.forEach((element) => {
+        element.classList.add(effectClass);
+        if (isRare) element.classList.add("rare-event");
+      });
+      window.clearTimeout(eventFlashTimer);
+      eventFlashTimer = window.setTimeout(() => {
+        elements.forEach((element) => element.classList.remove("event-buff", "event-debuff", "rare-event"));
+      }, 1200);
+    }
+
+    // XP 이벤트를 적용하고 레벨과 캐릭터 모습을 갱신합니다.
+    function awardExperience() {
+      const event = rollRandomEvent();
+      const xpChange = event
+        ? event.type === "multiplier" ? 10 * event.value : -event.value
+        : 10;
+      const previousLevel = Math.floor(totalXp / xpPerLevel) + 1;
+      const previousXp = totalXp;
+      totalXp = Math.max(0, totalXp + xpChange);
+      const actualXpChange = totalXp - previousXp;
+      const level = Math.floor(totalXp / xpPerLevel) + 1;
+      const levelXp = totalXp % xpPerLevel;
+      levelValue.textContent = `LV. ${level}`;
+      xpValue.textContent = `${levelXp} / ${xpPerLevel} XP`;
+      xpProgress.style.width = `${levelXp / xpPerLevel * 100}%`;
+      xpTrack.setAttribute("aria-valuenow", String(levelXp));
+      const levelChanged = level !== previousLevel;
+      if (levelChanged) updateCompanion(level, true);
+
+      window.clearTimeout(hintTimer);
+      if (event) {
+        const penaltyNote = event.type === "penalty" && actualXpChange === 0
+          ? " · XP 최저 0"
+          : actualXpChange !== xpChange ? ` · 실제 ${actualXpChange} XP (최저 0)` : "";
+        const eventMessage = event.type === "multiplier"
+          ? `✨ XP ${event.value}배! +${xpChange} XP`
+          : `🌀 디버프! -${event.value} XP${penaltyNote}`;
+        buffHint.textContent = event.type === "multiplier"
+          ? `XP ${event.value}배 · +${xpChange} XP`
+          : `디버프 · -${event.value} XP`;
+        playEventEffect(event);
+        const messages = [eventMessage];
+        if (levelChanged) messages.push(level > previousLevel
+          ? `진화! ${companionName.textContent} LV. ${level}`
+          : `레벨 하락 · LV. ${level}`);
+        showGameToast(messages.join(" · "), event.type === "multiplier" ? "buff" : "debuff");
+        hintTimer = window.setTimeout(() => {
+          buffHint.textContent = "계산시 랜덤으로 버프 또는 디버프가 발동합니다!";
+        }, 2400);
+      } else if (levelChanged) {
+        buffHint.textContent = "레벨업! 캐릭터가 진화했어요";
+        showGameToast(`진화! ${companionName.textContent} LV. ${level}`, "level");
+        hintTimer = window.setTimeout(() => {
+          buffHint.textContent = "계산시 랜덤으로 버프 또는 디버프가 발동합니다!";
+        }, 2400);
+      } else {
+        buffHint.textContent = "계산시 랜덤으로 버프 또는 디버프가 발동합니다!";
+      }
+    }
+
+    // 게임 알림을 잠시 보여준 뒤 화면에서 숨깁니다.
+    function showGameToast(message, type) {
+      window.clearTimeout(toastTimer);
+      gameToast.textContent = message;
+      gameToast.classList.toggle("buff-toast", type === "buff");
+      gameToast.classList.toggle("debuff-toast", type === "debuff");
+      gameToast.classList.add("visible");
+      toastTimer = window.setTimeout(() => gameToast.classList.remove("visible"), 2400);
+    }
+
+    // 부동소수점 연산 결과의 불필요한 끝자리 오차를 정리합니다.
+    function cleanNumber(value) {
+      if (!Number.isFinite(value)) return value;
+      return Number(value.toPrecision(12));
+    }
+
+    // 표시 값을 갱신하고 오류 상태에 맞는 스타일을 적용합니다.
+    function render() {
+      display.textContent = current;
+      display.classList.toggle("error", hasError);
+      document.querySelectorAll(".operator").forEach((button) => {
+        button.classList.toggle("selected", button.dataset.operator === pendingOperator && !waitingForOperand);
+      });
+    }
+
+    // 계산 결과를 사용자에게 알기 쉬운 형태로 표시합니다.
+    function formatNumber(value) {
+      const cleaned = cleanNumber(value);
+      if (!Number.isFinite(cleaned)) return "오류";
+      return String(cleaned);
+    }
+
+    // 숫자 키를 입력하거나 새 숫자 입력을 시작합니다.
+    function enterDigit(digit) {
+      if (hasError) clearAll();
+      if (waitingForOperand) {
+        current = digit;
+        waitingForOperand = false;
+      } else if (current === "0") {
+        current = digit;
+      } else if (current.replace("-", "").length < 16) {
+        current += digit;
+      }
+      render();
+    }
+
+    // 선택한 연산을 수행하고 나눗셈 오류를 처리합니다.
+    function calculate(left, right, operator) {
+      if (operator === "+") return left + right;
+      if (operator === "-") return left - right;
+      if (operator === "*") return left * right;
+      if (operator === "/") {
+        if (right === 0) {
+          hasError = true;
+          current = "0으로 나눌 수 없어요";
+          return null;
+        }
+        return left / right;
+      }
+      return right;
+    }
+
+    // 연산자를 저장하고, 연속 연산이면 앞선 계산을 먼저 처리합니다.
+    function chooseOperator(operator) {
+      if (hasError) return;
+      const inputValue = Number(current);
+      if (pendingOperator && !waitingForOperand) {
+        const result = calculate(storedValue, inputValue, pendingOperator);
+        if (result === null) {
+          render();
+          return;
+        }
+        current = formatNumber(result);
+        storedValue = Number(current);
+      } else if (storedValue === null || !pendingOperator) {
+        storedValue = inputValue;
+      }
+      pendingOperator = operator;
+      waitingForOperand = true;
+      expression.textContent = `${current} ${operatorSymbol(operator)}`;
+      render();
+    }
+
+    // 연산자 기호를 화면에 표시할 기호로 변환합니다.
+    function operatorSymbol(operator) {
+      return operator === "*" ? "×" : operator === "/" ? "÷" : operator === "-" ? "−" : "+";
+    }
+
+    // 저장된 연산을 완료하고 결과를 표시합니다.
+    function calculateResult() {
+      if (hasError || pendingOperator === null || storedValue === null) return;
+      const left = storedValue;
+      const right = waitingForOperand ? left : Number(current);
+      const operator = pendingOperator;
+      const result = calculate(left, right, operator);
+      if (result === null) {
+        render();
+        return;
+      }
+      expression.textContent = `${formatNumber(left)} ${operatorSymbol(operator)} ${formatNumber(right)} =`;
+      current = formatNumber(result);
+      storedValue = null;
+      pendingOperator = null;
+      waitingForOperand = true;
+      awardExperience();
+      render();
+    }
+
+    // 전체 초기화, 한 글자 삭제 등 보조 동작을 처리합니다.
+    function handleAction(action) {
+      if (action === "clear") {
+        clearAll();
+      } else if (hasError) {
+        clearAll();
+      } else if (action === "backspace") {
+        if (!waitingForOperand) {
+          current = current.length > 1 ? current.slice(0, -1) : "0";
+          if (current === "-") current = "0";
+        }
+        render();
+      } else if (action === "decimal") {
+        if (waitingForOperand) {
+          current = "0.";
+          waitingForOperand = false;
+        } else if (!current.includes(".")) {
+          current += ".";
+        }
+        render();
+      } else if (action === "sign") {
+        if (current !== "0") current = current.startsWith("-") ? current.slice(1) : `-${current}`;
+        render();
+      } else if (action === "percent") {
+        current = formatNumber(Number(current) / 100);
+        waitingForOperand = false;
+        render();
+      } else if (action === "equals") {
+        calculateResult();
+      }
+    }
+
+    // AC는 식과 저장된 연산을 포함해 모든 계산 상태를 지웁니다.
+    function clearAll() {
+      current = "0";
+      storedValue = null;
+      pendingOperator = null;
+      waitingForOperand = false;
+      hasError = false;
+      expression.textContent = "";
+      render();
+    }
+
+    // 마우스와 터치 입력을 버튼의 데이터 속성에 연결합니다.
+    keys.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.digit !== undefined) enterDigit(button.dataset.digit);
+      else if (button.dataset.operator) chooseOperator(button.dataset.operator);
+      else if (button.dataset.action) handleAction(button.dataset.action);
+    });
+
+    // 키보드 입력을 숫자, 연산, 지우기 동작에 연결합니다.
+    document.addEventListener("keydown", (event) => {
+      if (/^[0-9]$/.test(event.key)) enterDigit(event.key);
+      else if (event.key === ".") handleAction("decimal");
+      else if (["+", "-", "*", "/"].includes(event.key)) chooseOperator(event.key);
+      else if (event.key === "Enter" || event.key === "=") {
+        event.preventDefault();
+        calculateResult();
+      } else if (event.key === "Backspace") {
+        event.preventDefault();
+        handleAction("backspace");
+      } else if (event.key === "Escape") clearAll();
+    });
+
+    // 마우스나 터치로 누르는 동안 버튼 효과를 표시합니다.
+    keys.addEventListener("pointerdown", (event) => {
+      const button = event.target.closest("button");
+      if (button) button.classList.add("pressed");
+    });
+    // 누르기를 마치거나 포인터가 벗어나면 효과를 해제합니다.
+    ["pointerup", "pointerleave", "pointercancel"].forEach((eventName) => {
+      keys.addEventListener(eventName, () => {
+        keys.querySelectorAll(".pressed").forEach((button) => button.classList.remove("pressed"));
+      });
+    });
+  </script>
+</body>
+</html>
